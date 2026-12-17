@@ -1,0 +1,74 @@
+# Save as: .github/workflows/weather-news.yml   (main.py goes in the repo root)
+#
+# Repository secrets needed (Settings > Secrets and variables > Actions):
+#   GMAIL_ADDRESS        sender Gmail address
+#   GMAIL_APP_PASSWORD   16 character Google App Password
+#   MAIL_RECEIVER        recipient address (comma separated for several)
+#
+# TIMING
+#   GitHub cron is in UTC and a scheduled run usually starts a few minutes late.
+#   So the job is started 20 minutes BEFORE the delivery time, fetches fresh data
+#   25 seconds before SEND_AT, and sends at exactly SEND_AT (millisecond accuracy).
+#
+#   Delivery time : 07:30:00 IST  (Asia/Kolkata, UTC+05:30)
+#   Cron (UTC)    : 07:10 IST = 01:40 UTC  ->  "40 1 * * *"
+#
+#   To change the time: set SEND_AT below, and set the cron to 20 minutes earlier
+#   than SEND_AT, converted to UTC (IST minus 5 hours 30 minutes).
+#     Example 18:00 IST -> SEND_AT "18:00:00", cron 17:40 IST = 12:10 UTC = "10 12 * * *"
+
+name: Weather and News Briefing
+
+on:
+  schedule:
+    - cron: "40 1 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build the report only, do not send the email"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weather-news
+  cancel-in-progress: false
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TIMEZONE: "Asia/Kolkata"
+      SEND_AT: "07:30:00"
+      MAX_WAIT_MINUTES: "25"
+      DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && 'true' || 'false' }}
+      GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      MAIL_RECEIVER: ${{ secrets.MAIL_RECEIVER }}
+      # Optional: override the coordinates in main.py without editing code
+      # LATITUDE: "13.0827"
+      # LONGITUDE: "80.2707"
+      # LOCATION_NAME: "Home"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run briefing
+        run: python main.py
+
+      - name: Upload report preview (dry run only)
+        if: ${{ always() && github.event.inputs.dry_run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-preview
+          path: report.html
+          if-no-files-found: ignore
+          retention-days: 3
