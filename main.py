@@ -44,9 +44,9 @@ except ImportError:  # pragma: no cover
 # ----------------------------------------------------------------------------
 # CONFIGURATION  (edit the coordinates here, inline)
 # ----------------------------------------------------------------------------
-LOCATION_NAME = "Home"
-LATITUDE = 13.0827          # decimal degrees, exact place where you stay
-LONGITUDE = 80.2707
+LOCATION_NAME = "LakshmiMills,Coimbatore"
+LATITUDE = 11.014529         # decimal degrees, exact place where you stay
+LONGITUDE = 76.986302
 TIMEZONE = "Asia/Kolkata"
 
 FORECAST_HOURS = 12         # rows in the hourly table
@@ -487,8 +487,6 @@ def build_email(cfg, snap, news, tz, when):
         section("Summary", f'<div style="font-size:14px;color:{TEXT};line-height:1.5;">{e(summary_line(snap))}</div>'),
         section("Current conditions", kv_table(current_rows)),
         section("Today", kv_table(today_rows)),
-        section(f"Next {len(hour_rows)} hours",
-                grid_table(["Time", "Condition", "Temp", "Rain prob.", "Rain mm", "Wind km/h", "Vis. km"], hour_rows)),
         section("International news - top stories", news_table(news.get("International", []))),
         section("India news - top stories", news_table(news.get("India", []))),
     ]
@@ -517,9 +515,6 @@ def build_email(cfg, snap, news, tz, when):
              summary_line(snap), "", "CURRENT CONDITIONS"]
     lines += [f"  {k}: {v}" for k, v in current_rows]
     lines += ["", "TODAY"] + [f"  {k}: {v}" for k, v in today_rows]
-    lines += ["", f"NEXT {len(hour_rows)} HOURS",
-              "  Time | Condition | Temp | Rain prob. | Rain mm | Wind km/h | Vis. km"]
-    lines += ["  " + " | ".join(str(c) for c in r) for r in hour_rows]
     for heading, key in (("INTERNATIONAL NEWS", "International"), ("INDIA NEWS", "India")):
         lines += ["", heading]
         items = news.get(key, [])
